@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AutoImportSettings">
+    <option name="autoReloadType" value="SELECTIVE" />
+  </component>
+  <component name="ChangeListManager">
+    <list default="true" id="d4df8682-018b-40c5-a050-cc83e7d1dbbc" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/../arfoms1/src/main/java/com/genc/arfoms1/model/CrewAssignment.java" beforeDir="false" afterPath="$PROJECT_DIR$/../arfoms1/src/main/java/com/genc/arfoms1/model/CrewAssignment.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../arfoms1/src/main/java/com/genc/arfoms1/model/CrewRole.java" beforeDir="false" afterPath="$PROJECT_DIR$/../arfoms1/src/main/java/com/genc/arfoms1/model/CrewRole.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../arfoms1/src/main/java/com/genc/arfoms1/repository/CrewRepository.java" beforeDir="false" afterPath="$PROJECT_DIR$/../arfoms1/src/main/java/com/genc/arfoms1/repository/CrewRepository.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/../arfoms1/src/main/java/com/genc/arfoms1/service/CrewService.java" beforeDir="false" afterPath="$PROJECT_DIR$/../arfoms1/src/main/java/com/genc/arfoms1/service/CrewService.java" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/crew_roster_management.css" beforeDir="false" afterPath="$PROJECT_DIR$/crew_roster_management.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/crew_roster_management.html" beforeDir="false" afterPath="$PROJECT_DIR$/crew_roster_management.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/crew_roster_management.js" beforeDir="false" afterPath="$PROJECT_DIR$/crew_roster_management.js" afterDir="false" />
+    </list>
+    <option name="SHOW_DIALOG" value="false" />
+    <option name="HIGHLIGHT_CONFLICTS" value="true" />
+    <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
+    <option name="LAST_RESOLUTION" value="IGNORE" />
+  </component>
+  <component name="CopilotPersistence">
+    <persistenceIdMap>
+      <entry key="_C:/Users/2503482/Desktop/The_one/frontend" value="3FdcyCs8ItHkSNbvwKxN8c0CxIN" />
+      <entry key="_C:/Users/2503482/Documents/OG_monolithic/nj_sample1/frontend" value="3G74hmEzJlRAxESU6XULIltJw9N" />
+    </persistenceIdMap>
+  </component>
+  <component name="Git.Settings">
+    <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$/.." />
+  </component>
+  <component name="ProjectColorInfo">{
+  &quot;customColor&quot;: &quot;&quot;,
+  &quot;associatedIndex&quot;: 5
+}</component>
+  <component name="ProjectId" id="3FdcyCs8ItHkSNbvwKxN8c0CxIN" />
+  <component name="ProjectViewState">
+    <option name="hideEmptyMiddlePackages" value="true" />
+    <option name="showLibraryContents" value="true" />
+  </component>
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "git-widget-placeholder": "Nithya",
+    "ignore.virus.scanning.warn.message": "true",
+    "kotlin-language-version-configured": "true",
+    "last_opened_file_path": "C:/Users/2503482/Documents/OG_monolithic/nj_sample1/frontend"
+  }
+}]]></component>
+  <component name="TaskManager">
+    <task active="true" id="Default" summary="Default task">
+      <changelist id="d4df8682-018b-40c5-a050-cc83e7d1dbbc" name="Changes" comment="" />
+      <created>1782408638937</created>
+      <option name="number" value="Default" />
+      <option name="presentableId" value="Default" />
+      <updated>1782408638937</updated>
+    </task>
+    <servers />
+  </component>
+</project>
