@@ -1,0 +1,441 @@
+package com.genc.arfoms1.controller;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import com.genc.arfoms1.dto.PassengerFlightInfo;
+import com.genc.arfoms1.service.CheckinService;
+import com.genc.arfoms1.model.CheckIn;
+
+@RestController
+@RequestMapping("/api/checkin")
+@CrossOrigin(origins = "*", allowedHeaders = "*")
+public class CheckInController {
+
+    private static final Logger log = LoggerFactory.getLogger(CheckInController.class);
+
+    private final CheckinService checkinService;
+
+    // Constructor Injection: Spring automatically injects the service layer bean here.
+    public CheckInController(CheckinService checkinService) {
+        this.checkinService = checkinService;
+    }
+
+    @GetMapping("/passenger")
+    public ResponseEntity<PassengerFlightInfo> lookupPassenger(@RequestParam int bookingId) {
+        log.info("Looking up passenger/flight info for bookingId={}", bookingId);
+        PassengerFlightInfo info = checkinService.getPassengerFlightInfo(bookingId);
+        return ResponseEntity.ok(info);
+    }
+
+    @GetMapping("/boarding-queue")
+    public ResponseEntity<List<PassengerFlightInfo>> boardingQueue() {
+        List<PassengerFlightInfo> queue = checkinService.getBoardingQueue();
+        log.info("Boarding queue requested; {} checked-in passenger(s)", queue.size());
+        return ResponseEntity.ok(queue);
+    }
+    @GetMapping("/passenger/{bookingId}")
+    public ResponseEntity<CheckIn> checkInPassenger(
+            @PathVariable int bookingId,
+            @RequestParam(required = false) Integer baggageCount,
+            @RequestParam double baggageWeight) {
+
+        log.info("Checking in passenger for bookingId={}, baggageCount={}, baggageWeight={}", bookingId, baggageCount, baggageWeight);
+
+        int count = baggageCount == null ? 0 : baggageCount;
+        CheckIn checkIn = checkinService.checkInPassenger(bookingId, count, baggageWeight);
+        return ResponseEntity.ok(checkIn);
+    }
+
+    @GetMapping("/boarding-pass/{bookingId}")
+    public ResponseEntity<Map<String, String>> issueBoardingPass(@PathVariable int bookingId) {
+        log.info("Issuing boarding pass for bookingId={}", bookingId);
+        String boardingPassNumber = checkinService.generateBoardingPass(bookingId);
+
+        Map<String, String> response = new HashMap<>();
+        response.put("bookingId", String.valueOf(bookingId));
+        response.put("boardingPassNumber", boardingPassNumber);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/baggage-tag/{bookingId}/{baggageNumber}")
+    public ResponseEntity<Map<String, String>> tagBaggage(
+            @PathVariable int bookingId,
+            @PathVariable int baggageNumber) {
+
+        log.info("Tagging baggage for bookingId={}, baggageNumber={}", bookingId, baggageNumber);
+        String tag = checkinService.generateBaggageTag(bookingId, baggageNumber);
+
+        Map<String, String> response = new HashMap<>();
+        response.put("bookingId", String.valueOf(bookingId));
+        response.put("baggageNumber", String.valueOf(baggageNumber));
+        return ResponseEntity.ok(response);
+    }
+
+    @PutMapping("/board/{bookingId}")
+    public ResponseEntity<CheckIn> boardPassenger(@PathVariable int bookingId) {
+        log.info("Boarding passenger for bookingId={}", bookingId);
+        CheckIn boarded = checkinService.boardPassenger(bookingId);
+        return ResponseEntity.ok(boarded);
+    }
+
+    @PutMapping("/offload/{bookingId}")
+    public ResponseEntity<CheckIn> offloadPassenger(@PathVariable int bookingId) {
+        log.info("Offloading passenger for bookingId={}", bookingId);
+        CheckIn offloaded = checkinService.offloadPassenger(bookingId);
+        return ResponseEntity.ok(offloaded);
+    }
+
+    @GetMapping("/no-show-passengers")
+    public ResponseEntity<List<PassengerFlightInfo>> getNoShowPassengers() {
+        List<PassengerFlightInfo> noShows = checkinService.getNoShowPassengers();
+        log.info("No-show passengers queried; {} passenger(s) require offload", noShows.size());
+        return ResponseEntity.ok(noShows);
+    }
+}
+
+
+
+
+package com.genc.arfoms1.model.enums;
+public enum CheckInStatus {
+CHECKED_IN,
+BOARDED,
+OFFLOADED
+}
+
+
+
+package com.genc.arfoms1.model;
+
+import java.time.LocalDateTime;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.genc.arfoms1.model.enums.CheckInStatus;
+import jakarta.persistence.Column;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Transient;
+import jakarta.persistence.Table;
+import lombok.Data;
+import lombok.EqualsAndHashCode;
+import lombok.ToString;
+
+@Data
+@Entity
+@Table(name = "check_in")
+public class CheckIn {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long checkInId;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "booking_id", nullable = false)
+    @JsonIgnore                     //helps to prevents infinite looping recursion
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude       //Prevents Lombok from using this
+                                     // relational object inside memory management
+                                     //methods to avoid NullPointerException
+    private Booking booking;
+
+    @Column(nullable = false)
+    private LocalDateTime checkInTime;
+
+    @Column(nullable = false)
+    private int baggageCount;
+
+    @Column(nullable = false)
+    private double baggageWeight;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private CheckInStatus checkInStatus;
+
+    public CheckIn() {
+    }
+
+    @Transient
+    public Integer getBookingId() {
+        return booking != null && booking.getId() != null ? booking.getId().intValue() : null;
+    }
+
+    public void setBookingId(Integer bookingId) {
+        if (bookingId == null) {
+            this.booking = null;
+            return;
+        }
+        if (this.booking == null) {
+            this.booking = new Booking();
+        }
+        this.booking.setId(bookingId.longValue());
+    }
+}
+
+
+
+
+package com.genc.arfoms1.repository;
+
+import java.util.Collection;
+import java.util.List;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import com.genc.arfoms1.model.CheckIn;
+import com.genc.arfoms1.model.enums.CheckInStatus;
+
+@Repository
+public interface CheckInRepository extends JpaRepository<CheckIn, Long> {
+
+    List<CheckIn> findByBooking_IdAndCheckInStatus(Long bookingId, CheckInStatus status);
+    // select * from check_in where booking_id = ? and check_in_status = ?
+    List<CheckIn> findByCheckInStatusOrderByCheckInTimeAsc(CheckInStatus status);
+
+    // Gate boarding queue: records in any of the given statuses, oldest check-in first.
+    List<CheckIn> findByCheckInStatusInOrderByCheckInTimeAsc(Collection<CheckInStatus> statuses);
+
+    CheckIn findByBooking_Id(Long bookingId);
+}
+
+
+
+package com.genc.arfoms1.service;
+
+import java.util.List;
+import com.genc.arfoms1.dto.PassengerFlightInfo;
+import com.genc.arfoms1.model.CheckIn;
+
+public interface CheckinService {
+    CheckIn checkInPassenger(int bookingId, int baggageCount, double baggageWeight);
+    String generateBoardingPass(int bookingId);
+    String generateBaggageTag(int bookingId, int baggageNumber);
+    CheckIn boardPassenger(int bookingId);
+    List<CheckIn> getBoardingSequence(String flightRoute);
+
+    PassengerFlightInfo getPassengerFlightInfo(int bookingId);
+    List<PassengerFlightInfo> getBoardingQueue();
+    CheckIn offloadPassenger(int bookingId);
+    List<PassengerFlightInfo> getNoShowPassengers();
+}
+
+
+
+
+package com.genc.arfoms1.service;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import com.genc.arfoms1.dto.PassengerFlightInfo;
+import com.genc.arfoms1.model.Booking;
+import com.genc.arfoms1.model.CheckIn;
+import com.genc.arfoms1.model.enums.CheckInStatus;
+import com.genc.arfoms1.model.Flight;
+import com.genc.arfoms1.model.Passenger;
+import com.genc.arfoms1.repository.BookingRepository;
+import com.genc.arfoms1.repository.CheckInRepository;
+import com.genc.arfoms1.repository.FlightRepository;
+
+@Service
+public class CheckinServiceImpl implements CheckinService {
+
+    private static final Logger log = LoggerFactory.getLogger(CheckinServiceImpl.class);
+    private final CheckInRepository checkInRepository;
+    private final BookingRepository bookingRepository;
+    private final FlightRepository flightRepository;
+    public CheckinServiceImpl(CheckInRepository checkInRepository,
+                              BookingRepository bookingRepository,
+                              FlightRepository flightRepository) {
+        this.checkInRepository = checkInRepository;
+        this.bookingRepository = bookingRepository;
+        this.flightRepository = flightRepository;
+    }
+
+    @Override
+    public CheckIn checkInPassenger(int bookingId, int baggageCount, double baggageWeight) {
+        // Business logic validation boundaries
+        if (baggageWeight < 0 || baggageWeight > 30.0) {
+            throw new IllegalArgumentException("Baggage weight must be between 0 and 30.0 kg.");
+        }
+        if (baggageCount < 0 || baggageCount > 5) {
+            throw new IllegalArgumentException("Baggage piece count must be between 0 and 5 pieces.");
+        }
+
+        // Verification of parent resource presence
+        Booking booking = bookingRepository.findById((long) bookingId)
+                .orElseThrow(() -> new IllegalArgumentException("No booking found for id: " + bookingId));
+
+        // State check to avoid overwriting structural records
+        CheckIn checkIn = checkInRepository.findByBooking_Id((long) bookingId);
+        if (checkIn == null) {
+            checkIn = new CheckIn();
+            checkIn.setBooking(booking);
+        }
+        checkIn.setCheckInStatus(CheckInStatus.CHECKED_IN);
+        checkIn.setBaggageCount(baggageCount);
+        checkIn.setBaggageWeight(baggageWeight);
+        checkIn.setCheckInTime(LocalDateTime.now());
+
+        CheckIn saved = checkInRepository.save(checkIn);
+        log.info("Passenger checked in successfully for bookingId={} (pnr={})", bookingId, booking.getPnr());
+        return saved;
+    }
+
+    @Override
+    public String generateBoardingPass(int bookingId) {
+        LocalDateTime now = LocalDateTime.now();
+        return "BP-" + bookingId + "-" + String.format("%02d", now.getHour(), now.getMinute());
+    }
+
+    @Override
+    public String generateBaggageTag(int bookingId, int baggageNumber) {
+        return "BAG-" + bookingId + "-" + String.format("%02d", baggageNumber);
+    }
+
+    @Override
+    public CheckIn boardPassenger(int bookingId) {
+        return checkInRepository
+                .findByBooking_IdAndCheckInStatus((long) bookingId, CheckInStatus.CHECKED_IN)
+                .stream()
+                .findFirst()
+                .map(c -> {
+                    c.setCheckInStatus(CheckInStatus.BOARDED);
+                    log.info("Passenger state updated to BOARDED for bookingId={}", bookingId);
+                    return checkInRepository.save(c);
+                })
+                .orElseThrow(() -> {
+                    log.warn("Boarding abort: No active CHECKED_IN record matches bookingId={}", bookingId);
+                    return new IllegalStateException("No checked-in record found for booking ID: " + bookingId + ". Passenger cannot board.");
+                });
+    }
+
+    @Override
+    public List<CheckIn> getBoardingSequence(String flightRoute) {
+        return checkInRepository.findByCheckInStatusOrderByCheckInTimeAsc(CheckInStatus.CHECKED_IN);
+    }
+
+    @Override
+    public PassengerFlightInfo getPassengerFlightInfo(int bookingId) {
+        Booking booking = bookingRepository.findById((long) bookingId)
+                .orElseThrow(() -> new IllegalArgumentException("No booking found for id: " + bookingId));
+
+        List<String> passengerNames = new ArrayList<>();
+        if (booking.getPassengerDetails() != null) {
+            for (Passenger p : booking.getPassengerDetails()) {
+                if (p != null && p.getFullName() != null) {
+                    passengerNames.add(p.getFullName());
+                }
+            }
+        }
+        String primaryPassenger = passengerNames.isEmpty() ? "N/A" : passengerNames.get(0);
+
+        String flightNumber = booking.getAirline();
+        String flightName = null;
+        Long flightId = booking.getFlightId() == null ? null : booking.getFlightId().longValue();
+        String origin = booking.getFromLocation();
+        String destination = booking.getToLocation();
+
+        if (flightId != null) {
+            Flight flight = flightRepository.findById(flightId).orElse(null);
+            if (flight != null) {
+                flightNumber = flight.getFlightNumber();
+                flightName = flight.getFlightName();
+                if (flight.getOrigin() != null) origin = flight.getOrigin();
+                if (flight.getDestination() != null) destination = flight.getDestination();
+            }
+        }
+        String route = (origin != null && destination != null) ? origin + " \u2192 " + destination : null;
+
+        CheckIn existing = checkInRepository.findByBooking_Id((long) bookingId);
+        String status = (existing == null || existing.getCheckInStatus() == null)
+                ? "Not Checked In"
+                : existing.getCheckInStatus().name();
+
+        log.info("Passenger metrics hydrated for bookingId={} -> passenger='{}'", bookingId, primaryPassenger);
+
+        return PassengerFlightInfo.builder()
+                .bookingId(booking.getId())
+                .pnr(booking.getPnr())
+                .passengerName(primaryPassenger)
+                .passengerNames(passengerNames)
+                .flightId(flightId)
+                .flightNumber(flightNumber)
+                .flightName(flightName)
+                .origin(origin)
+                .destination(destination)
+                .route(route)
+                .seat(booking.getSeat())
+                .travelClass(booking.getFlightType())
+                .status(status)
+                .build();
+    }
+
+    @Override
+    public List<PassengerFlightInfo> getBoardingQueue() {  //get all passengers who are all ready to board with full details
+        List<CheckIn> records = checkInRepository.findByCheckInStatusInOrderByCheckInTimeAsc(
+                List.of(CheckInStatus.CHECKED_IN, CheckInStatus.BOARDED));
+
+        List<PassengerFlightInfo> queue = new ArrayList<>();
+        for (CheckIn record : records) {
+            Integer queuedBookingId = record.getBookingId();
+            if (queuedBookingId != null) {
+                // If getPassengerFlightInfo throws an IllegalArgumentException,
+                // it is bubble-propagated cleanly to the controller and advice layers.
+                queue.add(getPassengerFlightInfo(queuedBookingId));
+            }
+        }
+        return queue;
+    }
+
+    @Override
+    public CheckIn offloadPassenger(int bookingId) {
+        return checkInRepository
+                .findByBooking_IdAndCheckInStatus((long) bookingId, CheckInStatus.CHECKED_IN)
+                .stream()
+                .findFirst()
+                .map(c -> {
+                    c.setCheckInStatus(CheckInStatus.OFFLOADED);
+                    log.info("Passenger offloaded for flight verification reasons (bookingId={})", bookingId);
+                    return checkInRepository.save(c);
+                })
+                .orElseThrow(() -> {
+                    log.warn("Offload abort: Verification mismatch for bookingId={}", bookingId);
+                    return new IllegalStateException("Cannot offload: No checked-in record found for booking ID: " + bookingId);
+                });
+    }
+
+    @Override
+    public List<PassengerFlightInfo> getNoShowPassengers() {  //is used to find passengers who checkedin but didn't to board
+        List<CheckIn> noShowRecords = checkInRepository
+                .findByCheckInStatusOrderByCheckInTimeAsc(CheckInStatus.CHECKED_IN);
+
+        List<PassengerFlightInfo> noShows = new ArrayList<>();
+        for (CheckIn record : noShowRecords) {
+            if (record.getBaggageCount() > 0) {
+                Integer noShowBookingId = record.getBookingId();
+                if (noShowBookingId != null) {
+                    noShows.add(getPassengerFlightInfo(noShowBookingId));
+                }
+            }
+        }
+        return noShows;
+    }
+}
